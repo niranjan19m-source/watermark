@@ -45,6 +45,7 @@ watermark_project/
 | `samples/before_original.mp4` | The original sample video (1920x1080, 48 s, no watermark) |
 | `samples/before_frame5.png` | Frame 5 of the original. No QR is visible. |
 | `samples/after_frame5_watermarked.png` | Frame 5 of the watermarked video, lossless. The QR is in the top-right corner and scans with `id=5432,usn1=nnm24cb041,usn2=nnm24cb071`. |
+| `samples/part00_transparent_blink_preview.mp4` | First 8 s of the video with the 60% transparent QR blinking (2 s on, 2 s off). **Compressed preview (H.264):** the QR is visible, but H.264 removes the invisible watermark, so this file does not pass the theatre-ID check. The lossless file is needed for that. |
 
 The watermarked video itself (`.mkv` 1.8 GB, `.mov` 3.2 GB) is too large for GitHub, and re-encoding it to MP4 would destroy the watermark, so it is not in this repo. Build it with the commands in sections 5 and 6.
 
