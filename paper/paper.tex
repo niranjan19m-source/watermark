@@ -39,9 +39,9 @@ digital watermarking, forensic watermarking, steganography, least significant bi
 \end{IEEEkeywords}
 
 \section{Introduction}
-Illegal recording of films in cinemas is a major source of pirated copies. When a copy leaks, the rights holder needs to know which screening it came from, so that the responsible venue can be identified. Forensic watermarking addresses this by embedding a venue identifier in the content before it is distributed to each venue, so that a recovered copy carries the identifier of its source. The embedded data must be hidden from viewers, must survive ordinary handling of the copy, and must not point to the wrong venue when it is damaged.
+Illegal recording of films in cinemas is a major source of pirated copies~\cite{hajj2017}. When a copy leaks, the rights holder needs to know which screening it came from, so that the responsible venue can be identified. Forensic watermarking addresses this by embedding a venue identifier in the content before it is distributed to each venue, so that a recovered copy carries the identifier of its source~\cite{cox1997}. The embedded data must be hidden from viewers, must survive ordinary handling of the copy, and must not point to the wrong venue when it is damaged.
 
-Steganography hides the existence of a message, while watermarking protects the ownership or origin of content. Forensic watermarking sits between the two: the mark must be imperceptible, but its job is to be recovered later from a copy that an adversary has already distributed. A key-controlled embedding layer is therefore needed, so that only the rights holder can locate and read the mark.
+Steganography hides the existence of a message, while watermarking protects the ownership or origin of content~\cite{fridrich2009}. Forensic watermarking sits between the two: the mark must be imperceptible, but its job is to be recovered later from a copy that an adversary has already distributed. A key-controlled embedding layer is therefore needed, so that only the rights holder can locate and read the mark.
 
 We present a system with two independent identifiers. (i) An invisible payload carrying a theatre identifier, stored in the LSBs of key-selected pixels in every frame and protected by a CRC-32 checksum. (ii) A periodic visible QR code, placed in a frame corner, which carries a human-readable record. In the blink variant used for the preview, the code is shown translucently for 2\,s out of every 4\,s. The QR gives a second chance to identify a source when the invisible payload is damaged, and it can be read by any phone camera during playback, which the invisible mark cannot.
 
@@ -51,7 +51,7 @@ The rest of this paper is organised as follows. Section~\ref{sec:threat} states 
 
 \section{Threat Model and Requirements}
 \label{sec:threat}
-We consider an adversary who records a film during a screening, possibly with a camcorder or a screen-capture tool, and then distributes the recording. The rights holder controls the source file and holds a secret key. The rights holder wants to answer one question about a recovered copy: which venue did it come from?
+We consider an adversary who records a film during a screening, possibly with a camcorder~\cite{hajj2017} or a screen-capture tool, and then distributes the recording. The rights holder controls the source file and holds a secret key. The rights holder wants to answer one question about a recovered copy: which venue did it come from?
 
 We derive five requirements from this scenario. \textbf{R1 (imperceptibility):} the mark must not be visible during normal viewing. \textbf{R2 (key secrecy):} without the key, an adversary must not be able to find or read the payload. \textbf{R3 (no false accusation):} when the mark is damaged, the system must report that it is unreliable rather than name a different venue. \textbf{R4 (human-checkable record):} some identifier must be readable without special software, so that a lay reviewer can check it. \textbf{R5 (lossless pipeline):} the embedded output must not be recompressed by the system itself, because compression would destroy the payload.
 
@@ -59,9 +59,13 @@ The threat model does not cover an adversary who knows the key, an adversary who
 
 \section{Related Work}
 \label{sec:related}
-Spatial-domain LSB embedding is the simplest form of digital watermarking and steganography. It is fast and lossless, and it can carry a payload in every frame at a rate of hundreds of bits per frame, but it does not survive compression, re-sampling or cropping~\cite{cox2002}. Frequency-domain schemes such as DCT and DWT embedding change transform coefficients rather than individual pixels, and are more robust to compression at a higher computational cost~\cite{cox2002}. Our system uses the spatial method because it is simple to verify, and we identify frequency-domain embedding as the main extension.
+Spatial-domain LSB embedding is the simplest form of digital watermarking and steganography~\cite{cheddad2010}. It is fast and lossless, and it can carry a payload in every frame at a rate of hundreds of bits per frame, but it does not survive compression, re-sampling or cropping~\cite{cox2002}. Frequency-domain schemes such as DCT and DWT embedding change transform coefficients rather than individual pixels, and are more robust to compression at a higher computational cost~\cite{cox2002,hsu1999}. Spread-spectrum watermarks embed a noise-like signal in the perceptually significant components of the data~\cite{cox1997}. Early image watermarks embedded identifying structures in the image or its colour channels~\cite{wolfgang1996,kutter1997}. Detection of LSB embedding is well studied: reliable detectors were proposed by Fridrich et al.~\cite{fridrich2001}, LSB matching was refined in~\cite{mielikainen2006}, and subtractive pixel-adjacency features were introduced for LSB matching detection~\cite{pevny2010}.
 
-Two-dimensional barcodes such as QR codes provide error correction and fast decoding, and are standardised in ISO/IEC~18004~\cite{iso18004}. Visible codes have been used as marks on displayed content because any phone camera can read them. Our work combines a fragile, key-protected LSB payload with a visible barcode, so that the two layers fail in different ways and can be checked independently.
+Our system uses the spatial method because it is simple to verify, and we identify frequency-domain embedding as the main extension.
+
+Two-dimensional barcodes such as QR codes provide error correction and fast decoding, and are standardised in ISO/IEC~18004~\cite{iso18004}. Visible codes have been used as marks on displayed content because any phone camera can read them. QR codes have also been embedded in images as watermarks~\cite{chow2020}. Our work combines a fragile, key-protected LSB payload with a visible barcode, so that the two layers fail in different ways and can be checked independently.
+
+Video watermarking extends image methods to many frames, which must be handled together. Surveys and frameworks for video watermarking and content protection are given in~\cite{doerr2003,asik2018,lin2005,podilchuk2001}.
 
 We use OpenCV~\cite{opencv} for video decoding and encoding, the ZBar library through pyzbar for barcode decoding, and the qrcode package for generating codes.
 
@@ -268,8 +272,23 @@ The most important extension is frequency-domain embedding in DCT or DWT coeffic
 We presented a forensic video watermark that combines an LSB payload, protected by CRC-32, with a visible QR mark in two forms: solid for the full-length copy and translucent and blinking for the preview. On a 48-second 1080p video the payload and QR are recovered from lossless output. The QR survives lossy compression, while the invisible layer does not, and the system reports this failure rather than naming a wrong venue. We also described an embedding-order fault and its fix. Future work will add frequency-domain embedding and camcorder tests.
 
 \begin{thebibliography}{00}
-\bibitem{cox2002} I.~Cox, M.~Miller, J.~Bloom, J.~Fridrich, and T.~Kalker, \emph{Digital Watermarking}. Morgan Kaufmann, 2002.
+\bibitem{hajj2017} A. Hajj-Ahmad, S. Baudry, B. Chupeau, G. Do\"err, and M. Wu, ``Flicker forensics for camcorder piracy,'' \emph{IEEE Trans. Inf. Forensics Security}, vol.~12, no.~1, pp.~89--100, Jan. 2017.
+\bibitem{cox1997} I.~J. Cox, J. Kilian, F.~T. Leighton, and T. Shamoon, ``Secure spread spectrum watermarking for multimedia,'' \emph{IEEE Trans. Image Process.}, vol.~6, no.~12, pp.~1673--1687, Dec. 1997.
+\bibitem{fridrich2009} J. Fridrich, \emph{Steganography in Digital Media: Principles, Algorithms, and Applications}. Cambridge, U.K.: Cambridge Univ. Press, 2009.
+\bibitem{cheddad2010} A. Cheddad, J. Condell, K. Curran, and P. Mc Kevitt, ``Digital image steganography: Survey and analysis of current methods,'' \emph{Signal Process.}, vol.~90, no.~3, pp.~727--752, Mar. 2010.
+\bibitem{cox2002} I.~Cox, M.~Miller, and J.~Bloom, \emph{Digital Watermarking}. San Francisco, CA: Morgan Kaufmann, 2002.
+\bibitem{hsu1999} C.-T. Hsu and J.-L. Wu, ``Hidden digital watermarks in images,'' \emph{IEEE Trans. Image Process.}, vol.~8, no.~1, pp.~58--68, Jan. 1999.
+\bibitem{wolfgang1996} R.~B. Wolfgang and E.~J. Delp, ``A watermark for digital images,'' in \emph{Proc. IEEE Int. Conf. Image Process.}, Lausanne, Switzerland, Sep. 1996, vol.~3, pp.~219--222.
+\bibitem{kutter1997} M. Kutter, F. Jordan, and F. Bossen, ``Digital signature of color images using amplitude modulation,'' in \emph{Proc. SPIE, Storage Retrieval Image Video Databases V}, vol.~3022, pp.~518--526, 1997.
+\bibitem{fridrich2001} J. Fridrich, M. Goljan, and R. Du, ``Reliable detection of LSB steganography in color and grayscale images,'' in \emph{Proc. ACM Workshop Multimedia Security}, 2001, pp.~27--30.
+\bibitem{mielikainen2006} J. Mielik\"ainen, ``LSB matching revisited,'' \emph{IEEE Signal Process. Lett.}, vol.~13, no.~5, pp.~285--287, May 2006.
+\bibitem{pevny2010} T. Pevn\'y, P. Bas, and J. Fridrich, ``Steganalysis by subtractive pixel adjacency matrix,'' \emph{IEEE Trans. Inf. Forensics Security}, vol.~5, no.~2, pp.~215--224, Jun. 2010.
 \bibitem{iso18004} ISO/IEC 18004:2015, \emph{Information technology: Automatic identification and data capture techniques -- QR Code bar code symbology specification}.
+\bibitem{chow2020} Y.-W. Chow, W. Susilo, J. Baek, and J. Kim, ``QR code watermarking for digital images,'' in \emph{Information Security Applications (WISA 2019)}, \emph{Lecture Notes Comput. Sci.}, vol.~11897, pp.~25--37. Springer, 2020.
+\bibitem{doerr2003} G. Do\"err and J.-L. Dugelay, ``A guide tour of video watermarking,'' \emph{Signal Process.: Image Commun.}, vol.~18, no.~4, pp.~263--282, Apr. 2003.
+\bibitem{asik2018} M. Asikuzzaman and M.~R. Pickering, ``An overview of digital video watermarking,'' \emph{IEEE Trans. Circuits Syst. Video Technol.}, vol.~28, no.~9, pp.~2131--2153, 2018.
+\bibitem{lin2005} E.~I. Lin, A.~M. Eskicioglu, R.~L. Lagendijk, and E.~J. Delp, ``Advances in digital video content protection,'' \emph{Proc. IEEE}, vol.~93, no.~1, pp.~171--183, Jan. 2005.
+\bibitem{podilchuk2001} C.~I. Podilchuk and E.~J. Delp, ``Digital watermarking: Algorithms and applications,'' \emph{IEEE Signal Process. Mag.}, vol.~18, no.~4, pp.~33--46, Jul. 2001.
 \bibitem{opencv} G.~Bradski, ``The OpenCV Library,'' \emph{Dr. Dobb's Journal of Software Tools}, 2000.
 \end{thebibliography}
 
