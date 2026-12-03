@@ -193,6 +193,8 @@ QR painted before the bits & bits first & the reverse order lost a payload bit i
 
 Software: Python 3.13; OpenCV 5.1 (headless build); NumPy; qrcode with Pillow; pyzbar with the ZBar library; tqdm. The source and test artefacts are in the public repository.
 
+The project is available at \texttt{github.com/niranjan19m-source/watermark}. The lossless full-length copy is produced by \texttt{embed.py} with \texttt{--codec FFV1 --qr --qr-style visible --qr-size 200 --qr-position top-right --qr-interval-sec 8 --qr-duration-sec 3}, and checked by \texttt{extract.py} with the same QR parameters. The extractor prints the checksum; \texttt{OK} means the identifier is reliable, and \texttt{FAILED} means it must not be used.
+
 \section{Experimental Setup}
 The input is a 1920$\times$1080, 60\,fps H.264 video of 2885 frames (48.08\,s). We used Python~3.13, OpenCV~5.1, qrcode and pyzbar with ZBar. Table~\ref{tab:tests} lists the six tests. The control is the unwatermarked original. Phone-style readability was simulated by downscaling to 720p and JPEG-compressing at quality 60; this is a simulation, not a measurement with a real phone.
 
@@ -359,11 +361,7 @@ The most important extension is frequency-domain embedding in DCT or wavelet coe
 
 The system is intended for a rights holder who controls both the source file and the venue records. Deployment requires policy decisions beyond the algorithm: how long identifiers may be stored, who may access the key, and how a match is disclosed. A forensic match is evidence that a copy was made at a particular screening, not proof of who made it, so any accusation should be supported by further evidence and the venue should be allowed to respond. Users must also comply with the copyright and privacy law of their jurisdiction. The demonstration key and the example identifiers in this paper are for testing only.
 
-\section{Lessons Learned}
 Three lessons from the work are worth recording. First, a test on a short clip can give the wrong answer about a design. The embedding-order fault appeared only through the majority vote on a 10-second clip, where the QR covered half of the frames; the full video, where it covers 37.6\% of frames, was not affected in the same way. Testing on both lengths exposed the dependency. Second, a visible mark that a phone camera can read is a different engineering target from a mark that a script can read. The faint variant decoded only after averaging, so it was not usable for the phone requirement, and the delivered copies therefore use the solid mode. Third, the invisible layer and the visible layer should be judged separately. The checksum reports lossy re-encoding as a failure, while the QR remains readable. Reporting each layer on its own made the trade-off visible.
-
-\section{Reproduction}
-The project is available at \texttt{github.com/niranjan19m-source/watermark}. The lossless full-length copy is produced by \texttt{embed.py} with \texttt{--codec FFV1 --qr --qr-style visible --qr-size 200 --qr-position top-right --qr-interval-sec 8 --qr-duration-sec 3}, and checked by \texttt{extract.py} with the same QR parameters. The extractor prints the checksum; \texttt{OK} means the identifier is reliable, and \texttt{FAILED} means it must not be used.
 
 \section{Conclusion}
 We presented a forensic video watermark that combines a CRC-protected LSB payload with a visible QR mark, solid for the full copy and translucent and blinking for the preview. On a 48-second 1080p video, the payload and QR are recovered from lossless output. The QR survives lossy compression, while the invisible layer does not, and the system reports this failure instead of naming a wrong venue. Future work will add frequency-domain embedding and camcorder tests.
