@@ -42,6 +42,27 @@ def generate_qr_array(data: str, size: int = 96) -> np.ndarray:
     return np.asarray(img, dtype=np.float32) / 255.0
 
 
+def embed_visible_qr(frame: np.ndarray, qr_arr: np.ndarray, corner=(16, 16)) -> np.ndarray:
+    """
+    Paints a solid black-and-white QR (with its white quiet zone) into the
+    corner. Readable by phone cameras and QR apps on the playing video.
+    """
+    out = frame.copy()
+    y0, x0 = corner
+    h, w = qr_arr.shape
+    img = np.where(qr_arr < 0.5, 0, 255).astype(np.uint8)
+    out[y0:y0 + h, x0:x0 + w, :] = img[:, :, None]
+    return out
+
+
+def decode_plain(region: np.ndarray):
+    """Decodes a QR straight from a grey (uint8) region, no processing."""
+    if not (ZBAR_AVAILABLE and PIL_AVAILABLE):
+        raise RuntimeError("pyzbar/Pillow not installed; pip install pyzbar")
+    results = zbar_decode(Image.fromarray(region.astype(np.uint8)))
+    return [r.data.decode("utf-8", errors="replace") for r in results]
+
+
 def embed_qr_in_frame(frame: np.ndarray, qr_arr: np.ndarray, corner=(16, 16),
                        amplitude: int = 4) -> np.ndarray:
     """

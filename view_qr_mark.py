@@ -21,7 +21,7 @@ def main():
     ap.add_argument("--output", default="qr_check.png")
     ap.add_argument("--position", default="top-left",
                     choices=["top-left", "top-right", "bottom-left", "bottom-right"])
-    ap.add_argument("--size", type=int, default=96)
+    ap.add_argument("--size", type=int, default=200, help="Must match the embed --qr-size")
     ap.add_argument("--amplification", type=float, default=25.0)
     ap.add_argument("--avg-frames", type=int, default=60,
                     help="Average this many consecutive frames starting at --frame. "

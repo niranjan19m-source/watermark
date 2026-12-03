@@ -131,7 +131,9 @@ python3 embed.py --input "/Users/m/Downloads/ins.mov" --output protected_ins.mov
 | `--qr-position` | `top-left`, `top-right`, `bottom-left`, `bottom-right` | top-left |
 | `--qr-interval-sec` | seconds between each QR appearance | 30 |
 | `--qr-duration-sec` | seconds the QR stays on each time | 1 |
-| `--qr-amplitude` | strength (higher = more visible) | 4 |
+| `--qr-style` | `visible` = solid black/white QR a phone can scan; `hidden` = faint pattern, only for the tools | `visible` |
+| `--qr-size` | QR width/height in pixels (must match on extract/view) | 200 |
+| `--qr-amplitude` | hidden style only: strength of the faint pattern | 4 |
 | `--qr-data` | exact text the QR holds | `THEATRE:<id>\|SESSION:<id>` |
 
 Example: interval 8 and duration 3 means 3 seconds on, 5 seconds off, repeating.
@@ -148,7 +150,7 @@ Read the watermark and QR back (use the same `--qr-position` as when embedding):
 python3 extract.py --input protected_ins.mov --key "studio-secret-key-2026" --qr --qr-position top-right --qr-interval-sec 8 --qr-duration-sec 3
 ```
 
-The QR is read by averaging every frame of each QR window, which cancels the moving picture and leaves the QR pattern. Use the same `--qr-interval-sec` and `--qr-duration-sec` as when embedding.
+A visible QR can be scanned directly from the playing video with a phone camera or any QR app. The extractor reads it from one frame of each window, or from an average of the window for the faint style. Use the same `--qr-interval-sec`, `--qr-duration-sec` and `--qr-size` as when embedding.
 
 See the hidden QR as an image (it averages 60 frames by default):
 ```

@@ -17,7 +17,8 @@ import numpy as np
 
 from core.payload import parse_payload, bits_to_bytes, PAYLOAD_BITS, PayloadError
 from core.lsb_watermark import derive_positions, read_bits
-from core.qr_watermark import decode_averaged_region, qr_detail, qr_corner, ZBAR_AVAILABLE
+from core.qr_watermark import (decode_averaged_region, decode_plain, qr_detail,
+                               qr_corner, ZBAR_AVAILABLE)
 from core.progress import progress_bar
 
 
@@ -41,6 +42,7 @@ def main():
                      help="Must match the --qr-duration-sec used when embedding")
     ap.add_argument("--qr-position", default="top-left",
                      choices=["top-left", "top-right", "bottom-left", "bottom-right"])
+    ap.add_argument("--qr-size", type=int, default=200, help="Must match the embed --qr-size")
     args = ap.parse_args()
 
     cap = cv2.VideoCapture(args.input)
@@ -53,7 +55,8 @@ def main():
     total_frames = int(cap.get(cv2.CAP_PROP_FRAME_COUNT))
 
     positions = derive_positions(args.key, (height, width), PAYLOAD_BITS)
-    qr_pos = qr_corner(args.qr_position, width, height, size=96)
+    qr_size = args.qr_size
+    qr_pos = qr_corner(args.qr_position, width, height, size=qr_size)
     wanted = sample_frame_indices(total_frames, args.max_frames)
 
     vote_ones = np.zeros(PAYLOAD_BITS, dtype=np.int64)
@@ -66,7 +69,7 @@ def main():
         print("Warning: --qr requested but 'pyzbar' is not installed; skipping QR scan.", file=sys.stderr)
         args.qr = False
 
-    # window index -> [sum of QR-corner grey values, number of frames]
+    # window index -> [sum of QR-corner detail, number of frames, first raw frame region]
     qr_windows = {}
 
     frame_idx = 0
@@ -85,11 +88,11 @@ def main():
             # Every frame of each QR window is accumulated, not just samples,
             # so the averaging cancels the moving scene behind the QR.
             y0, x0 = qr_pos
-            region = qr_detail(frame[y0:y0 + 96, x0:x0 + 96].mean(axis=2))
+            raw = frame[y0:y0 + qr_size, x0:x0 + qr_size].mean(axis=2)
             win = frame_idx // qr_interval_frames
             if win not in qr_windows:
-                qr_windows[win] = [np.zeros_like(region), 0]
-            qr_windows[win][0] += region
+                qr_windows[win] = [np.zeros(raw.shape, np.float32), 0, raw.astype(np.uint8)]
+            qr_windows[win][0] += qr_detail(raw)
             qr_windows[win][1] += 1
         frame_idx += 1
         bar.update(1)
@@ -97,8 +100,10 @@ def main():
     cap.release()
 
     if args.qr:
-        for win, (acc, n) in sorted(qr_windows.items()):
-            for hit in decode_averaged_region(acc / n, size=96):
+        for win, (acc, n, first_raw) in sorted(qr_windows.items()):
+            # Visible QR: a plain scan of one frame works. Faint QR: averaged decode.
+            hits = decode_plain(first_raw) or decode_averaged_region(acc / n, size=qr_size)
+            for hit in hits:
                 qr_hits[hit] = qr_hits.get(hit, 0) + 1
 
     if frames_used == 0:
