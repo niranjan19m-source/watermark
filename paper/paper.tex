@@ -9,135 +9,238 @@
 
 \title{Steganography with Dynamic Encryption}
 
-\author{\IEEEauthorblockN{Niranjan.M}\\
-\IEEEauthorblockA{USN: NNM24CB041\\
-Department of Computer Science and Engineering\\
-University Name\\
-City, Country\\
-email@example.com}
-\and
-\IEEEauthorblockN{Yarukone Manish}\\
-\IEEEauthorblockA{USN: NNM24CB071\\
-Department of Computer Science and Engineering\\
-University Name\\
-City, Country\\
-email@example.com}
-\and
-\IEEEauthorblockN{Sathwik BS}\\
-\IEEEauthorblockA{USN: NNM24CB049\\
-Department of Computer Science and Engineering\\
-University Name\\
-City, Country\\
-email@example.com}
-\and
-\IEEEauthorblockN{Dhanush Mahale}\\
-\IEEEauthorblockA{USN: NNM24CB019\\
-Department of Computer Science and Engineering\\
-University Name\\
-City, Country\\
-email@example.com}}
+\author{%
+\small
+\begin{tabular}{@{}c@{\hspace{1.2em}}c@{}}
+\textbf{Niranjan.M} & \textbf{Yarukone Manish} \\
+USN: NNM24CB041 & USN: NNM24CB071 \\
+NMAM Institute of Technology & NMAM Institute of Technology \\
+Mangalore, India & Mangalore, India \\
+niranjan19m@gmail.com & itsmanishyshetty17@gmail.com \\[2.5ex]
+\textbf{Sathwik BS} & \textbf{Dhanush Mahale} \\
+USN: NNM24CB049 & USN: NNM24CB019 \\
+NMAM Institute of Technology & NMAM Institute of Technology \\
+Mangalore, India & Mangalore, India \\
+85sathvik006@gmail.com & dhanushmahale00@gmail.com \\
+\end{tabular}}
 
 \maketitle
 
 \begin{abstract}
-Pirated copies of films are often recorded in cinemas, so identifying the screening location of a leaked copy is valuable to rights holders. We present a forensic watermarking system that embeds a theatre identifier into every frame of a video, protected by a CRC-32 checksum, and a periodic QR mark that gives a second, human- and phone-readable identifier. The invisible payload is written into the least significant bits (LSBs) of pseudo-randomly selected pixels whose positions are derived from a secret key, and is protected by a CRC-32 checksum so that an extractor never reports a wrong theatre as correct. The QR mark is painted in a corner of the frame, is translucent, and blinks on for 2\,s and off for 2\,s. We implement the system in Python with OpenCV and evaluate it on a 1920$\times$1080, 60\,fps, 48-second video. Lossless output recovers the theatre identifier with a valid checksum, and the QR decodes from every QR window in raw frames, and from sampled frames of a simulated phone capture (720p, JPEG quality 60). Lossy H.264 re-encoding removes the LSB payload, which is the expected limitation of spatial-domain embedding, while the visible QR survives. We discuss these limitations and outline frequency-domain embedding as the next step.
+Pirated copies of films are often recorded in cinemas, so identifying the screening location of a leaked copy is valuable to rights holders. We present a forensic video watermarking system that embeds a theatre identifier into every frame, protected by a CRC-32 checksum, and a periodic visible QR mark that carries a second, human- and phone-readable record. The invisible payload is written into the least significant bits (LSBs) of pseudo-randomly selected pixels whose positions are derived from a secret key. The QR mark is painted in a corner of the frame as a translucent code that blinks on for 2\,s and off for 2\,s. We implement the system in Python with OpenCV and evaluate it on a 1920$\times\allowbreak$1080, 60\,fps, 48-second video. Lossless output recovers the theatre identifier with a valid checksum, and the QR decodes from every QR window in raw frames and from sampled frames of a simulated phone capture (720p, JPEG quality 60). Lossy H.264 re-encoding removes the LSB payload, which is the expected limitation of spatial-domain embedding, while the visible QR survives. We discuss these limitations, a design fault we found and fixed in the embedding order, and frequency-domain embedding as the next step.
 \end{abstract}
 
 \begin{IEEEkeywords}
-digital watermarking, forensic watermarking, least significant bit, QR code, video piracy, source identification
+digital watermarking, forensic watermarking, steganography, least significant bit, QR code, video piracy, source identification
 \end{IEEEkeywords}
 
 \section{Introduction}
-Illegal recording of films in cinemas is a major source of pirated copies. When a copy leaks, the rights holder needs to know which screening it came from, so that the responsible venue can be identified. Forensic watermarking addresses this by embedding a venue identifier in the content before it is distributed to each venue, so that a recovered copy carries the identifier of its source.
+Illegal recording of films in cinemas is a major source of pirated copies. When a copy leaks, the rights holder needs to know which screening it came from, so that the responsible venue can be identified. Forensic watermarking addresses this by embedding a venue identifier in the content before it is distributed to each venue, so that a recovered copy carries the identifier of its source. The embedded data must be hidden from viewers, must survive ordinary handling of the copy, and must not point to the wrong venue when it is damaged.
 
-We present a system with two independent identifiers. (i) An invisible payload of a theatre identifier, carried in the LSBs of key-selected pixels in every frame and protected by a CRC-32 checksum. (ii) A periodic visible QR code, placed in a frame corner and shown translucently for 2\,s out of every 4\,s, which carries a human-readable record. The QR gives a second chance to identify a source when the invisible payload is damaged, and it can be read by any phone camera during playback, which the invisible mark cannot.
+Steganography hides the existence of a message, while watermarking protects the ownership or origin of content. Forensic watermarking sits between the two: the mark must be imperceptible, but its job is to be recovered later from a copy that an adversary has already distributed. A key-controlled embedding layer is therefore needed, so that only the rights holder can locate and read the mark.
 
-The contributions are: a complete embed and extract pipeline for video; a visible, translucent, blinking QR mark whose timing and opacity are configurable; a reader that recovers the QR from a single raw frame and, for the faint variant, from an average over a display window; and an experimental evaluation that reports both successes and failures under lossy re-encoding.
+We present a system with two independent identifiers. (i) An invisible payload carrying a theatre identifier, stored in the LSBs of key-selected pixels in every frame and protected by a CRC-32 checksum. (ii) A periodic visible QR code, placed in a frame corner and shown translucently for 2\,s out of every 4\,s, which carries a human-readable record. The QR gives a second chance to identify a source when the invisible payload is damaged, and it can be read by any phone camera during playback, which the invisible mark cannot.
+
+The contributions are: (1) a complete embed and extract pipeline for video, with a lossless output path; (2) a visible, translucent, blinking QR mark whose text, timing, size and opacity are configurable; (3) a reader that recovers the QR from a single raw frame and, for the faint variant, from an average over a display window; and (4) an experimental evaluation that reports both successes and failures under lossy re-encoding, including a fault we found in the embedding order and fixed.
+
+The rest of this paper is organised as follows. Section~\ref{sec:related} reviews related work. Section~\ref{sec:design} describes the design. Section~\ref{sec:setup} gives the experimental setup, Section~\ref{sec:results} reports results, and Section~\ref{sec:discussion} discusses limitations. Section~\ref{sec:conclusion} concludes the paper.
 
 \section{Related Work}
-Spatial-domain LSB embedding is the simplest form of digital watermarking. It is fast and lossless, but it does not survive compression or re-sampling~\cite{cox2002}. Frequency-domain schemes such as DCT and DWT embedding are more robust to compression, at higher computational cost~\cite{cox2002}. Two-dimensional barcodes such as QR codes~\cite{iso18004} provide error correction and fast decoding, and have been used for visible marks on printed and displayed content. Our work combines a fragile, key-protected LSB payload with a visible barcode, so that the two layers fail in different ways.
+\label{sec:related}
+Spatial-domain LSB embedding is the simplest form of digital watermarking and steganography. It is fast and lossless, and it can carry a payload in every frame at a rate of hundreds of bits per frame, but it does not survive compression, re-sampling or cropping~\cite{cox2002}. Frequency-domain schemes such as DCT and DWT embedding change transform coefficients rather than individual pixels, and are more robust to compression at a higher computational cost~\cite{cox2002}. Our system uses the spatial method because it is simple to verify, and we identify frequency-domain embedding as the main extension.
+
+Two-dimensional barcodes such as QR codes provide error correction and fast decoding, and are standardised in ISO/IEC~18004~\cite{iso18004}. Visible codes have been used as marks on displayed content because any phone camera can read them. Our work combines a fragile, key-protected LSB payload with a visible barcode, so that the two layers fail in different ways and can be checked independently.
+
+We use OpenCV~\cite{opencv} for video decoding and encoding, the ZBar library through pyzbar for barcode decoding, and the qrcode package for generating codes.
 
 \section{System Design}
-\subsection{Architecture}
-The embedder reads the source video frame by frame, writes the payload into each frame, optionally paints the QR mark during the scheduled windows, and writes a lossless output (FFV1 in MKV, or PNG in MOV). The extractor reads the same key and parameters, decodes the payload by majority vote across sampled frames, checks the CRC, and decodes the QR from each window.
+\label{sec:design}
+\subsection{Pipeline Overview}
+The embedder reads the source video frame by frame. For each frame it optionally paints the QR mark, writes the payload bits, and writes the frame to a lossless output container (FFV1 in MKV, or PNG in MOV). The extractor reads the same key and parameters. It decodes the payload by majority vote over sampled frames and checks the CRC. It then decodes the QR from each display window of the video. Table~\ref{tab:params} lists the parameters that the embedder and extractor must share.
 
-\subsection{Payload}
-The payload is 40 bytes: a 4-byte magic value, a 16-byte theatre identifier, a 16-byte session identifier (both NUL-padded UTF-8), and a CRC-32 over the preceding 36 bytes. This gives 320 bits per frame. A decoded payload is accepted only if its magic and CRC match; otherwise the extractor reports the checksum as failed.
+\begin{table}[t]
+\centering
+\caption{Parameters shared by the embedder and the extractor}
+\label{tab:params}
+\resizebox{\columnwidth}{!}{\begin{tabular}{@{}ll@{}}
+\toprule
+Parameter & Value used in our experiments \\
+\midrule
+Theatre identifier & 5432 \\
+Secret key & studio-secret-key-2026 (demo) \\
+QR text & id=5432,usn1=NNM24CB041,usn2=NNM24CB071 \\
+QR position & top-right corner \\
+QR size & 200$\times\allowbreak$200\,px \\
+QR style & visible, opacity 0.6 \\
+QR period / visible time & 4\,s / 2\,s \\
+Output containers & FFV1 in MKV; PNG in MOV \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\subsection{Payload Format}
+The payload is 40 bytes. It consists of a 4-byte magic value, a 16-byte theatre identifier, a 16-byte session identifier (both NUL-padded UTF-8 strings), and a CRC-32 computed over the preceding 36 bytes. This gives 320 bits per frame. A decoded payload is accepted only if its magic value and CRC both match. Otherwise the extractor reports the checksum as failed and does not present the identifier as reliable.
 
 \subsection{Invisible LSB Layer}
-Bit positions are drawn from a pseudo-random generator seeded by a SHA-256 hash of the secret key. Each position is a unique (row, column, channel) triple, kept at least 8\,pixels from the frame edges. Bit $i$ replaces the least significant bit of pixel $p_i$. Because the positions depend on the key, an attacker without the key cannot locate the bits, and the same key is used for every screening.
+Bit positions are drawn from a pseudo-random generator seeded by a SHA-256 hash of the secret key. Each position is a unique (row, column, channel) triple, kept at least 8\,pixels away from the frame edges. Bit $i$ replaces the least significant bit of the pixel at position $p_i$. Because the positions depend on the key, an adversary who does not know the key cannot locate the bits, and the same key is used for every screening. The payload changes only through the theatre identifier and session identifier.
 
 \subsection{Visible Blinking QR Layer}
-The QR code encodes a configurable text, for example \texttt{id=5432,usn1=nnm24cb041,usn2=nnm24cb071}, at error-correction level H. It is rendered at 200$\times$200\,px in a chosen corner, with a white quiet zone. Blending uses opacity $\alpha$:
+The QR code encodes a configurable text at error-correction level H, which allows recovery of up to about 30\% of its codewords. It is rendered at the chosen size with a white quiet zone, and placed in a chosen corner. Blending uses an opacity $\alpha$:
 \begin{equation}
 I'(x,y) = \alpha\, Q(x,y) + (1-\alpha)\, I(x,y),
 \end{equation}
-where $Q$ is 0 for black modules and 255 for white modules. We use $\alpha = 0.6$, a period of 4\,s and a visible duration of 2\,s. The QR is painted before the LSB bits are written, so the payload bits are stored in the final pixel values inside the QR box.
+where $Q(x,y)$ is 0 for a black module and 255 for a white module, and $I$ is the original frame. We use $\alpha = 0.6$, which makes the code translucent: the picture remains visible through it. The QR is shown for 2\,s out of every 4\,s, so the schedule is a 2-second visible phase followed by a 2-second hidden phase, repeated for the whole video. The visible and hidden durations are set independently on the command line.
 
 A faint variant adds $\pm a$ grey levels (default $a = 4$) to the corner. It is invisible to viewers and to phone cameras, and is recovered only by removing fine scene detail from each frame and averaging over a window, because the static pattern survives averaging while the moving scene does not.
 
-\section{Experimental Setup}
-The input is a 1920$\times$1080, 60\,fps H.264 video of 2885 frames (48.1\,s). Experiments used Python~3.13, OpenCV~5.1, NumPy, qrcode and pyzbar with the ZBar library. We report the following tests:
+\subsection{Embedding Order}
+The QR is painted before the LSB bits are written. We found this order necessary during testing. In a first version the QR was written after the payload, and it overwrote one payload bit that happened to lie inside the QR box. On a short 10-second test clip, the QR was present in half of the frames, so the majority vote for that bit tied and the checksum failed. On the full 48-second video the QR covers only 3/8 of the frames, so the vote is correct, but the design still depended on the video length. Writing the payload last removes the dependency: the bits sit in the final pixel values, and each pixel of the QR changes by at most one grey level, which does not affect scanning.
+
+\subsection{Extraction}
+The extractor reads every frame, and reads the payload bits from a sample of frames (500 by default). It takes a majority vote per bit, and reports the bit agreement as a confidence measure. For the QR, the extractor treats each display window separately. For a visible QR it tries a plain decode of the first frame of the window. If that fails, it averages the per-frame detail of all frames in the window and decodes the average. The faint variant always uses the averaged decode.
+
+\section{Implementation and Experimental Setup}
+\label{sec:setup}
+The implementation uses Python 3.13, OpenCV 5.1, NumPy, qrcode with Pillow, pyzbar with the ZBar library, and tqdm for progress reporting. Embedding and extraction run on a single process in a Linux container. The input is a 1920$\times\allowbreak$1080, 60\,fps H.264 video of 2885 frames, lasting 48.08\,s, with an audio track that the system ignores.
+
+We ran the following tests:
 \begin{itemize}
-\item \textbf{T1}: lossless embed of the payload and extraction on the full video.
+\item \textbf{T1}: lossless embedding of the payload and QR on the full video, and extraction from both lossless outputs.
 \item \textbf{T2}: control: extraction from the unwatermarked original.
-\item \textbf{T3}: visible QR decoding from single raw frames and from a simulated phone capture (downscale to 720p, JPEG quality 60).
-\item \textbf{T4}: blink timing: decoding on the visible and hidden phases of the 4\,s cycle.
-\item \textbf{T5}: lossy H.264 (CRF 20) re-encoding of the watermarked output.
+\item \textbf{T3}: readability of the visible QR from single raw frames, and from a simulated phone capture (downscaled to 720p and JPEG-compressed at quality 60).
+\item \textbf{T4}: blink timing on an 8-second segment, decoding at frames inside and outside the visible phase.
+\item \textbf{T5}: lossy H.264 re-encoding (CRF 20) of the lossless 8-second segment.
+\item \textbf{T6}: the faint variant on a 10-second clip, decoded from averaged windows.
 \end{itemize}
 
 \section{Results}
-\subsection{Invisible Payload (T1, T2, T5)}
-On the full lossless video the payload decodes to the theatre identifier 5432 with a valid checksum (bit agreement 100\%, 500 sampled frames), in both the FFV1 and the PNG output. On the unwatermarked original the decoded bits disagree with the payload and the checksum fails (agreement 53\%), so no false identification is reported. After H.264 re-encoding at CRF 20 the checksum fails, as expected for spatial LSB embedding; the extractor reports this rather than a wrong theatre.
+\label{sec:results}
+\subsection{Lossless Embedding and Extraction (T1, T2)}
+On the full lossless video the payload decodes to the theatre identifier 5432 with a valid checksum, using 500 sampled frames and a bit agreement of 100\%. The same holds for the FFV1 MKV and the PNG MOV output. The QR decodes to the configured text in all 7 display windows, including the window that starts at 48\,s. On the unwatermarked original, the decoded bits disagree with the payload (bit agreement 53.2\% over 200 sampled frames), the checksum fails, and no QR is found. The system therefore does not report a false identification in the control case.
 
-\subsection{Visible QR (T3)}
-On every QR window of the full video the QR decodes to the configured text (7 of 7 windows, including the last window at 48\,s). Single raw frames decode directly, and a simulated phone capture (720p, JPEG quality 60) also decodes at the sampled frames. Figure~\ref{fig:frames} shows the frame before and after embedding. The visible mark is the only identifier that survives H.264 re-encoding in our tests.
+\subsection{Readability of the Visible QR (T3)}
+Table~\ref{tab:phone} lists the readability of the visible QR at three sampled frames, each inside a QR window. A plain scan of the raw 1920$\times\allowbreak$1080 frame decodes the QR at every sampled frame, for both output containers. A simulated phone capture (720p, JPEG quality 60) also decodes at every sampled frame. A frame outside any QR window (frame 2685) decodes nothing, as expected. Figure~\ref{fig:before} shows the original frame and Figure~\ref{fig:after} shows the watermarked frame with the QR in the top-right corner.
+
+\begin{table}[t]
+\centering
+\caption{Visible QR readability at sampled frames of the full video}
+\label{tab:phone}
+\begin{tabular}{@{}lcc@{}}
+\toprule
+Frame & Raw 1080p scan & Simulated phone scan \\
+\midrule
+5 & decoded & decoded \\
+485 & decoded & decoded \\
+1445 & decoded & decoded \\
+2685 (no QR window) & not decoded & not decoded \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{figures/before_frame5.png}
+\caption{Frame 5 of the original video, with no watermark.}
+\label{fig:before}
+\end{figure}
 
 \begin{figure}[t]
 \centering
 \includegraphics[width=\columnwidth]{figures/after_frame5_watermarked.png}
 \caption{Frame 5 of the watermarked video. The translucent QR occupies the top-right corner and decodes to the configured text.}
-\label{fig:frames}
+\label{fig:after}
 \end{figure}
 
 \subsection{Blink Timing (T4)}
-With the 4\,s period and 2\,s visible phase, a plain decode succeeded at frames within the visible phase (frames 5, 250) and failed in the hidden phase (frames 130, 370). The extractor recovered the QR in both windows of an 8-second test segment.
+Table~\ref{tab:blink} shows the plain-scan result at seven frames of the 8-second segment, with the 4-second period. Frames 5, 100 and 250 lie in a visible phase, and frames 130, 200, 370 and 470 lie in a hidden phase. A plain scan decodes exactly the frames in the visible phase. The extractor recovered the QR in both windows of the segment.
 
-\subsection{Limitations of the Faint Variant}
-The faint $\pm 4$ pattern is not decodable from a single frame of real footage. Averaging over a window and removing fine detail recovered it in both windows of a 10-second test clip, but this method was not attempted on re-encoded footage.
+\begin{table}[t]
+\centering
+\caption{Plain-scan result at sampled frames of the 8-second segment (60\% opacity, 2\,s on / 2\,s off)}
+\label{tab:blink}
+\begin{tabular}{@{}rll@{}}
+\toprule
+Frame & Time & Plain scan \\
+\midrule
+5 & 0.08\,s (visible) & decoded \\
+100 & 1.67\,s (visible) & decoded \\
+130 & 2.17\,s (hidden) & not decoded \\
+200 & 3.33\,s (hidden) & not decoded \\
+250 & 4.17\,s (visible) & decoded \\
+370 & 6.17\,s (hidden) & not decoded \\
+470 & 7.83\,s (hidden) & not decoded \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Lossy Compression (T5)}
+The 8-second segment was re-encoded with H.264 at CRF 20, giving a 6.5\,MB preview. The visible QR still decodes in the visible phase and not in the hidden phase, as in Table~\ref{tab:blink}. The payload checksum fails, as expected for spatial LSB embedding. The extractor reports this failure rather than presenting an identifier as reliable.
+
+\subsection{Faint Variant (T6)}
+The faint $\pm 4$ pattern is not decodable from a single frame of real footage, because the scene texture hides it. After per-frame detail removal and averaging over the window, the faint pattern decoded in both windows of the 10-second clip. This method was not tested on re-encoded footage.
+
+\subsection{Output Size and Runtime}
+Table~\ref{tab:sizes} lists the file sizes. Embedding the 10-second test clip with the QR enabled processed 600 frames in 46.5\,s, about 13 frames per second in this container. We did not time the full-length run separately.
+
+\begin{table}[t]
+\centering
+\caption{File sizes of the test video and its outputs}
+\label{tab:sizes}
+\begin{tabular}{@{}lr@{}}
+\toprule
+File & Size \\
+\midrule
+Original (H.264 MP4) & 20.3\,MB \\
+Lossless FFV1 in MKV (full) & 1.82\,GB \\
+Lossless PNG in MOV (full) & 3.25\,GB \\
+Compressed H.264 preview (8 s) & 6.5\,MB \\
+\bottomrule
+\end{tabular}
+\end{table}
 
 \subsection{Summary}
+Table~\ref{tab:summary} summarises the tests.
+
 \begin{table}[t]
 \centering
 \caption{Summary of tests}
 \label{tab:summary}
-\resizebox{\columnwidth}{!}{\begin{tabular}{@{}lllc@{}}
+\resizebox{\columnwidth}{!}{
+\begin{tabular}{@{}lllc@{}}
 \toprule
 Test & Input & Result & Passed \\
 \midrule
-T1 & Lossless full video & ID 5432, CRC OK & Yes \\
-T2 & Unwatermarked & CRC failed, no QR & Yes \\
-T3 & Raw / phone-like frames & QR: 7/7 raw windows; phone sampled & Yes \\
-T4 & Blink 2\,s on / 2\,s off & Scans on, not off & Yes \\
+T1 & Lossless full video & ID 5432, CRC OK; QR in 7/7 windows & Yes \\
+T2 & Unwatermarked original & CRC failed, no QR & Yes \\
+T3 & Raw and phone-like frames & QR decoded at sampled frames & Yes \\
+T4 & Blink 2\,s on / 2\,s off & Decoded on, not off & Yes \\
 T5 & H.264 CRF 20 & CRC failed, QR visible & Expected \\
+T6 & Faint variant, 10 s clip & Decoded from averaged windows & Yes \\
 \bottomrule
 \end{tabular}}
 \end{table}
 
 \section{Discussion}
-The two layers complement each other. The invisible payload is high-fidelity and key-protected, but fragile. The visible QR is less subtle, but it survives compression and can be read with a phone. A deployed system would make the QR content and visibility a policy decision, since a visible mark on a cinema screen is a deterrent but may be unacceptable to audiences.
+\label{sec:discussion}
+The two layers complement each other. The invisible payload is high-fidelity and key-protected, but fragile. The visible QR is less subtle, but it survives compression and can be read with a phone. A deployed system would need to decide whether the visible mark is acceptable: a visible mark on a cinema screen is a deterrent, but it may be unwelcome to audiences, so the choice of text, size and opacity is a policy decision.
 
-Spatial LSB embedding does not survive lossy compression, camcording, cropping or resizing. The next step is frequency-domain embedding in DCT or DWT coefficients, which is more robust, and tests against a camcorder recording, which we have not done.
+Several limitations apply. Spatial LSB embedding does not survive lossy compression, camcording, cropping or resizing; our tests confirm the first of these and not the others. The visible QR can be cropped out or covered, and its readability depends on the phone camera and the screen. The faint variant needs an averaging step that is not available to a casual viewer and was not tested on re-encoded footage. The security of the payload depends on the secrecy of the key: anyone who knows the key can read and forge it. The demonstration uses a placeholder key and must not be used for real screenings without changing it.
+
+The embedding-order fault described in Section~\ref{sec:design} is a general lesson. A later layer that overwrites bits of an earlier layer can cause errors that depend on the length of the video, and a test on a short clip can miss them or show them incorrectly. We therefore tested on both a short clip and the full video.
+
+Finally, a forensic record is only useful if it is handled correctly. The identifiers in this system must be matched against venue records under the applicable legal process, and a match is evidence for investigation, not proof of responsibility.
+
+\section{Future Work}
+The most important extension is frequency-domain embedding in DCT or DWT coefficients, which is more robust to compression. The next step is tests against camcorder recordings, which we have not done, and tests with cropping and resizing. A longer-term goal is a stronger visible layer, for example a QR code with a checksum that survives partial occlusion, and a reader that does not need the averaging step.
 
 \section{Conclusion}
-We presented a forensic video watermark that combines an LSB payload with CRC protection and a translucent, blinking visible QR mark. On a 48-second 1080p video the payload and QR are recovered from lossless output, and the QR survives lossy compression. The invisible layer does not survive lossy compression, and the system reports this rather than a wrong identity. Future work will add frequency-domain embedding and camcorder tests.
-
-\section*{Acknowledgment}
-[Acknowledgments, if any.]
+\label{sec:conclusion}
+We presented a forensic video watermark that combines an LSB payload, protected by CRC-32, with a translucent, blinking visible QR mark. On a 48-second 1080p video the payload and QR are recovered from lossless output, and the QR survives lossy compression. The invisible layer does not survive lossy compression, and the system reports this failure rather than naming a wrong venue. We also described an embedding-order fault and its fix. Future work will add frequency-domain embedding and camcorder tests.
 
 \begin{thebibliography}{00}
 \bibitem{cox2002} I.~Cox, M.~Miller, J.~Bloom, J.~Fridrich, and T.~Kalker, \emph{Digital Watermarking}. Morgan Kaufmann, 2002.
 \bibitem{iso18004} ISO/IEC 18004:2015, \emph{Information technology: Automatic identification and data capture techniques -- QR Code bar code symbology specification}.
+\bibitem{opencv} G.~Bradski, ``The OpenCV Library,'' \emph{Dr. Dobb's Journal of Software Tools}, 2000.
 \end{thebibliography}
 
 \end{document}
