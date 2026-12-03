@@ -38,6 +38,16 @@ watermark_project/
     progress.py        progress counter
 ```
 
+## Sample: before and after
+
+| File | What it is |
+|---|---|
+| `samples/before_original.mp4` | The original sample video (1920x1080, 48 s, no watermark) |
+| `samples/before_frame5.png` | Frame 5 of the original. No QR is visible. |
+| `samples/after_frame5_watermarked.png` | Frame 5 of the watermarked video, lossless. The QR is in the top-right corner and scans with `id=5432,usn1=nnm24cb041,usn2=nnm24cb071`. |
+
+The watermarked video itself (`.mkv` 1.8 GB, `.mov` 3.2 GB) is too large for GitHub, and re-encoding it to MP4 would destroy the watermark, so it is not in this repo. Build it with the commands in sections 5 and 6.
+
 ## 2. Set up on a Mac (one time)
 
 Open **Terminal** (Cmd+Space, type Terminal, Enter).
