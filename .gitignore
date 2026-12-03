@@ -2,3 +2,9 @@ output/
 __pycache__/
 *.pyc
 venv/
+paper/*.aux
+paper/*.log
+paper/*.out
+paper/*.bbl
+paper/*.blg
+paper/paper.pdf
